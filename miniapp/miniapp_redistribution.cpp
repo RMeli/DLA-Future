@@ -10,7 +10,6 @@
 
 #include <cstdlib>
 #include <iostream>
-#include <string>
 
 #include <pika/init.hpp>
 #include <pika/program_options.hpp>
@@ -23,6 +22,7 @@
 #include <dlaf/init.h>
 #include <dlaf/matrix/copy.h>
 #include <dlaf/matrix/matrix.h>
+#include <dlaf/matrix/matrix_mirror.h>
 #include <dlaf/miniapp/dispatch.h>
 #include <dlaf/miniapp/options.h>
 #include <dlaf/types.h>
@@ -86,7 +86,6 @@ struct RedistributionMiniapp {
 
       return random;
     }();
-    
     const auto matrix_size = matrix_ref.size();
     const auto block_size_src = matrix_ref.blockSize();
     const TileElementSize block_size_dst(opts.mb_dst, opts.mb_dst);
@@ -100,26 +99,32 @@ struct RedistributionMiniapp {
       HostMatrixType matrix_src(matrix_size, block_size_src, comm_grid);
       copy(matrix_ref, matrix_src);
 
-      // Create destination matrix on device with different block size
-      dlaf::matrix::Distribution dist_dst(matrix_size, block_size_dst, dist_src.grid_size(),
-                                          dist_src.rank_index(), dist_src.source_rank_index());
-      DeviceMatrixType matrix_dst(dist_dst);
-
       matrix_src.waitLocalTiles();
       DLAF_MPI_CHECK_ERROR(MPI_Barrier(world));
-
       dlaf::common::Timer<> timeit;
 
-      // Copy matrix from source to destination
-      dlaf::matrix::copy(matrix_src, matrix_dst, comm_grid);
-      matrix_dst.waitLocalTiles();
-      DLAF_MPI_CHECK_ERROR(MPI_Barrier(world));
+      if (block_size_src != block_size_dst) {
+        // Create destination matrix on device with different block size
+        dlaf::matrix::Distribution dist_dst(matrix_size, block_size_dst, dist_src.grid_size(),
+                                            dist_src.rank_index(), dist_src.source_rank_index());
+        DeviceMatrixType matrix_dst(dist_dst);
 
-      // Copy matrix from destination back to source
-      dlaf::matrix::copy(matrix_dst, matrix_src, comm_grid);
+        // Copy matrix from source to destination
+        dlaf::matrix::copy(matrix_src, matrix_dst, comm_grid);
+        matrix_dst.waitLocalTiles();
+        DLAF_MPI_CHECK_ERROR(MPI_Barrier(world));
+
+        // Copy matrix from destination back to source
+        dlaf::matrix::copy(matrix_dst, matrix_src, comm_grid);
+      }
+      else {
+        dlaf::matrix::MatrixMirror<const T, device, Device::CPU> matrix_dst(matrix_src);
+        matrix_dst.get().waitLocalTiles();
+        DLAF_MPI_CHECK_ERROR(MPI_Barrier(world));
+      }
+
       matrix_src.waitLocalTiles();
       DLAF_MPI_CHECK_ERROR(MPI_Barrier(world));
-
       double elapsed_time = timeit.elapsed();
 
       // print benchmark results
@@ -173,8 +178,8 @@ int main(int argc, char** argv) {
   // clang-format off
   desc_commandline.add_options()
     ("matrix-size",     value<SizeType>() ->default_value(4096), "Matrix size")
-    ("block-size",      value<SizeType>() ->default_value( 256), "Source block cyclic distribution size")
-    ("block-size-dst",  value<SizeType>() ->default_value( 512), "Destination block cyclic distribution size")
+    ("block-size",      value<SizeType>() ->default_value(  64), "Source block cyclic distribution size")
+    ("block-size-dst",  value<SizeType>() ->default_value(1024), "Destination block cyclic distribution size")
   ;
   // clang-format on
 
