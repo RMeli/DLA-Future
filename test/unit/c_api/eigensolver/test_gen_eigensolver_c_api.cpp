@@ -451,6 +451,7 @@ const std::vector<std::tuple<SizeType, SizeType>> redistribution_sizes = {
     {32, 4},   // device_tile=16, host_mb=4, 16 % 4 == 0
     {34, 8},   // device_tile=16, host_mb=8, partial tiles
     {32, 32},  // device_tile=16, host_mb=32, 32 % 16 == 0 (mb > device_tile)
+    {64, 4},
 };
 
 TYPED_TEST(GenEigensolverTestCapi, CorrectnessDistributedDLAFWithRedistribution) {
