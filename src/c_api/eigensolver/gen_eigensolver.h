@@ -60,6 +60,10 @@ int hermitian_generalized_eigensolver(
   const auto opt_dist_device = get_device_distribution(matrix_host_a.distribution());
 
   if (opt_dist_device) {
+    DLAF_ASSERT(block_sizes_commensurate(matrix_host_a.distribution(), *opt_dist_device),
+                "DLAF_INTERNAL_BLOCK_SIZE must be commensurate with the matrix block size",
+                matrix_host_a.distribution().block_size(), opt_dist_device->block_size());
+
     MatrixDevice matrix_device_a(*opt_dist_device);
     MatrixDevice matrix_device_b(*opt_dist_device);
     MatrixDevice eigenvectors_device(*opt_dist_device);

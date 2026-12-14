@@ -51,6 +51,10 @@ int cholesky_factorization(const int dlaf_context, const char uplo, T* a,
   const auto opt_dist_device = get_device_distribution(matrix_host.distribution());
 
   if (opt_dist_device) {
+    DLAF_ASSERT(block_sizes_commensurate(matrix_host.distribution(), *opt_dist_device),
+                "DLAF_INTERNAL_BLOCK_SIZE must be commensurate with the matrix block size",
+                matrix_host.distribution().block_size(), opt_dist_device->block_size());
+
     MatrixDevice matrix_device(*opt_dist_device);
 
     dlaf::matrix::copy(matrix_host, matrix_device, communicator_grid);

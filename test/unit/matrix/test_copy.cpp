@@ -446,3 +446,80 @@ TYPED_TEST(MatrixCopyTest, LocalReblockGPU) {
   }
 }
 #endif
+
+// Distributed redistribution via copy(src, dst, grid): src and dst share the process grid but use
+// different (commensurate) block sizes.
+struct RedistributionCopyConfig {
+  GlobalElementSize size;
+  TileElementSize block_size_src;
+  TileElementSize block_size_dst;
+};
+
+const std::vector<RedistributionCopyConfig> redistribution_tests({
+    // Same block size (no reshuffle)
+    {{24, 24}, {4, 4}, {4, 4}},
+    // dst block is a multiple of src block (and vice versa)
+    {{24, 24}, {4, 4}, {8, 8}},
+    {{24, 24}, {8, 8}, {4, 4}},
+    // Larger ratio: with a 64x64 matrix and a 4->16 reshuffle the common granularity is a 16x16 grid
+    // of tiles, which on the 3x2 grid places two tiles of the same source rank.
+    // This exercises per-source-rank uniqueness of the communication tag.
+    {{64, 64}, {4, 4}, {16, 16}},
+    {{64, 64}, {16, 16}, {4, 4}},
+    // Partial tiles (matrix size not a multiple of the block sizes)
+    {{30, 30}, {4, 4}, {16, 16}},
+    {{34, 20}, {4, 4}, {8, 8}},
+});
+
+TYPED_TEST(MatrixCopyTest, RedistributionCPU) {
+  using dlaf::matrix::util::set;
+
+  for (auto& comm_grid : this->commGrids()) {
+    for (const auto& test : redistribution_tests) {
+      const Distribution dist_src(test.size, test.block_size_src, comm_grid.size(), comm_grid.rank(),
+                                  {0, 0});
+      const Distribution dist_dst(test.size, test.block_size_dst, comm_grid.size(), comm_grid.rank(),
+                                  {0, 0});
+
+      Matrix<TypeParam, Device::CPU> mat_src(dist_src);
+      set(mat_src, inputValues<TypeParam>);
+      Matrix<const TypeParam, Device::CPU> mat_src_const = std::move(mat_src);
+
+      Matrix<TypeParam, Device::CPU> mat_dst(dist_dst);
+      set(mat_dst, outputValues<TypeParam>);
+
+      copy(mat_src_const, mat_dst, comm_grid);
+
+      CHECK_MATRIX_NEAR(inputValues<TypeParam>, mat_dst, 0, TypeUtilities<TypeParam>::error);
+    }
+  }
+}
+
+#if DLAF_WITH_GPU
+TYPED_TEST(MatrixCopyTest, RedistributionGPU) {
+  using dlaf::matrix::util::set;
+
+  for (auto& comm_grid : this->commGrids()) {
+    for (const auto& test : redistribution_tests) {
+      const Distribution dist_src(test.size, test.block_size_src, comm_grid.size(), comm_grid.rank(),
+                                  {0, 0});
+      const Distribution dist_dst(test.size, test.block_size_dst, comm_grid.size(), comm_grid.rank(),
+                                  {0, 0});
+
+      Matrix<TypeParam, Device::CPU> mat_src(dist_src);
+      set(mat_src, inputValues<TypeParam>);
+      Matrix<const TypeParam, Device::CPU> mat_src_const = std::move(mat_src);
+
+      // Redistribute CPU -> GPU (different block size) and back, as done by the C API solvers.
+      Matrix<TypeParam, Device::GPU> mat_device(dist_dst);
+      Matrix<TypeParam, Device::CPU> mat_dst(dist_src);
+      set(mat_dst, outputValues<TypeParam>);
+
+      copy(mat_src_const, mat_device, comm_grid);
+      copy(mat_device, mat_dst, comm_grid);
+
+      CHECK_MATRIX_NEAR(inputValues<TypeParam>, mat_dst, 0, TypeUtilities<TypeParam>::error);
+    }
+  }
+}
+#endif

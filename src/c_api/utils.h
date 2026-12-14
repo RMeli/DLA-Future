@@ -36,6 +36,16 @@ std::optional<SizeType> get_internal_block_size();
 std::optional<dlaf::matrix::Distribution> get_device_distribution(
     const dlaf::matrix::Distribution& dist_host);
 
+/// Returns true if two block sizes are commensurate (one is a multiple of the other) in each
+/// dimension, as required by a copy with redistribution.
+inline bool block_sizes_commensurate(const dlaf::matrix::Distribution& dist_a,
+                                     const dlaf::matrix::Distribution& dist_b) {
+  const auto a = dist_a.block_size();
+  const auto b = dist_b.block_size();
+  return (a.rows() % b.rows() == 0 || b.rows() % a.rows() == 0) &&
+         (a.cols() % b.cols() == 0 || b.cols() % a.cols() == 0);
+}
+
 struct [[nodiscard]] PikaRunningScope {
   PikaRunningScope() {
     pika::resume();
