@@ -72,21 +72,21 @@ int hermitian_eigensolver(const int dlaf_context, const char uplo, T* a,
 
     dlaf::matrix::copy(eigenvectors_device, eigenvectors_host, communicator_grid);
     dlaf::matrix::copy(eigenvalues_device, eigenvalues_host);
-
   }
-  else { // No redistribution needed, use MatrixMirror to avoid extra copy
-      using MatrixBaseMirror = dlaf::matrix::MatrixMirror<dlaf::BaseType<T>, dlaf::Device::Default, dlaf::Device::CPU>;
-      using MatrixMirror = dlaf::matrix::MatrixMirror<T, dlaf::Device::Default, dlaf::Device::CPU>;
-      
-      MatrixBaseMirror eigenvalues(eigenvalues_host);
-      MatrixMirror matrix(matrix_host);
-      MatrixMirror eigenvectors(eigenvectors_host);
+  else {  // No redistribution needed, use MatrixMirror to avoid extra copy
+    using MatrixBaseMirror =
+        dlaf::matrix::MatrixMirror<dlaf::BaseType<T>, dlaf::Device::Default, dlaf::Device::CPU>;
+    using MatrixMirror = dlaf::matrix::MatrixMirror<T, dlaf::Device::Default, dlaf::Device::CPU>;
 
-      dlaf::hermitian_eigensolver<dlaf::Backend::Default, dlaf::Device::Default, T>(
-          communicator_grid, dlaf::internal::char2uplo(uplo), matrix.get(), eigenvalues.get(),
-          eigenvectors.get(), eigenvalues_index_begin, eigenvalues_index_end);
+    MatrixBaseMirror eigenvalues(eigenvalues_host);
+    MatrixMirror matrix(matrix_host);
+    MatrixMirror eigenvectors(eigenvectors_host);
+
+    dlaf::hermitian_eigensolver<dlaf::Backend::Default, dlaf::Device::Default, T>(
+        communicator_grid, dlaf::internal::char2uplo(uplo), matrix.get(), eigenvalues.get(),
+        eigenvectors.get(), eigenvalues_index_begin, eigenvalues_index_end);
   }
-  
+
   eigenvalues_host.waitLocalTiles();
   eigenvectors_host.waitLocalTiles();
 

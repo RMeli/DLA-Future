@@ -61,13 +61,12 @@ int cholesky_factorization(const int dlaf_context, const char uplo, T* a,
     dlaf::matrix::copy(matrix_device, matrix_host, communicator_grid);
   }
   else {  // No redistribution needed, use MatrixMirror to avoid extra copy
-      MatrixMirror matrix(matrix_host);
+    MatrixMirror matrix(matrix_host);
 
-      dlaf::cholesky_factorization<dlaf::Backend::Default, dlaf::Device::Default, T>(
-          communicator_grid, dlaf::internal::char2uplo(uplo), matrix.get());
-
+    dlaf::cholesky_factorization<dlaf::Backend::Default, dlaf::Device::Default, T>(
+        communicator_grid, dlaf::internal::char2uplo(uplo), matrix.get());
   }
-    
+
   matrix_host.waitLocalTiles();
 
   return 0;

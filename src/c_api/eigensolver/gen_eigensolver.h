@@ -78,7 +78,7 @@ int hermitian_generalized_eigensolver(
       dlaf::hermitian_generalized_eigensolver<dlaf::Backend::Default, dlaf::Device::Default, T>(
           communicator_grid, dlaf::internal::char2uplo(uplo), matrix_device_a, matrix_device_b,
           eigenvalues_device, eigenvectors_device, eigenvalues_index_begin, eigenvalues_index_end);
-    
+
       // Copy back Cholesky factorization
       dlaf::matrix::copy(matrix_device_b, matrix_host_b, communicator_grid);
     }
@@ -89,33 +89,33 @@ int hermitian_generalized_eigensolver(
           eigenvalues_device, eigenvectors_device, eigenvalues_index_begin, eigenvalues_index_end);
     }
 
-     // Copy data from "device" to host, recovering the original distribution
+    // Copy data from "device" to host, recovering the original distribution
     dlaf::matrix::copy(eigenvectors_device, eigenvectors_host, communicator_grid);
     dlaf::matrix::copy(eigenvalues_device, eigenvalues_host);
   }
-  else { // No redistribution needed, use MatrixMirror to avoid extra copy
-  using MatrixBaseMirror =
-      dlaf::matrix::MatrixMirror<dlaf::BaseType<T>, dlaf::Device::Default, dlaf::Device::CPU>;
-      using MatrixMirror = dlaf::matrix::MatrixMirror<T, dlaf::Device::Default, dlaf::Device::CPU>;
+  else {  // No redistribution needed, use MatrixMirror to avoid extra copy
+    using MatrixBaseMirror =
+        dlaf::matrix::MatrixMirror<dlaf::BaseType<T>, dlaf::Device::Default, dlaf::Device::CPU>;
+    using MatrixMirror = dlaf::matrix::MatrixMirror<T, dlaf::Device::Default, dlaf::Device::CPU>;
 
-      MatrixBaseMirror eigenvalues(eigenvalues_host);
-      MatrixMirror matrix_a(matrix_host_a);
-      MatrixMirror matrix_b(matrix_host_b);
-      MatrixMirror eigenvectors(eigenvectors_host);
+    MatrixBaseMirror eigenvalues(eigenvalues_host);
+    MatrixMirror matrix_a(matrix_host_a);
+    MatrixMirror matrix_b(matrix_host_b);
+    MatrixMirror eigenvectors(eigenvectors_host);
 
-      if (!factorized) {
-        dlaf::hermitian_generalized_eigensolver<dlaf::Backend::Default, dlaf::Device::Default, T>(
-            communicator_grid, dlaf::internal::char2uplo(uplo), matrix_a.get(), matrix_b.get(),
-            eigenvalues.get(), eigenvectors.get(), eigenvalues_index_begin, eigenvalues_index_end);
-      }
-      else {
-        dlaf::hermitian_generalized_eigensolver_factorized<dlaf::Backend::Default,
-                                                           dlaf::Device::Default, T>(
-            communicator_grid, dlaf::internal::char2uplo(uplo), matrix_a.get(), matrix_b.get(),
-            eigenvalues.get(), eigenvectors.get(), eigenvalues_index_begin, eigenvalues_index_end);
-      }
+    if (!factorized) {
+      dlaf::hermitian_generalized_eigensolver<dlaf::Backend::Default, dlaf::Device::Default, T>(
+          communicator_grid, dlaf::internal::char2uplo(uplo), matrix_a.get(), matrix_b.get(),
+          eigenvalues.get(), eigenvectors.get(), eigenvalues_index_begin, eigenvalues_index_end);
+    }
+    else {
+      dlaf::hermitian_generalized_eigensolver_factorized<dlaf::Backend::Default, dlaf::Device::Default,
+                                                         T>(
+          communicator_grid, dlaf::internal::char2uplo(uplo), matrix_a.get(), matrix_b.get(),
+          eigenvalues.get(), eigenvectors.get(), eigenvalues_index_begin, eigenvalues_index_end);
+    }
   }
-    
+
   eigenvalues_host.waitLocalTiles();
   eigenvectors_host.waitLocalTiles();
 

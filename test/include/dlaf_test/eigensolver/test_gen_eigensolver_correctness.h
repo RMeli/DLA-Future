@@ -36,8 +36,7 @@ void testGenEigensolverCorrectness(const blas::Uplo uplo, Matrix<const T, Device
                                    Matrix<const T, Device::CPU>& reference_b,
                                    Matrix<const T, Device::CPU>& mat_b,
                                    dlaf::EigensolverResult<T, D>& ret, SizeType eval_index_begin,
-                                   SizeType eval_index_end,
-                                   Matrix<const T, Device::CPU>& mat_b_chol,
+                                   SizeType eval_index_end, Matrix<const T, Device::CPU>& mat_b_chol,
                                    GridIfDistributed&... grid) {
   using dlaf::matrix::MatrixMirror;
   using dlaf::matrix::test::allGather;

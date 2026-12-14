@@ -446,11 +446,11 @@ TYPED_TEST(GenEigensolverTestCapi, CorrectnessDistributedDLAF) {
 // device_tile = min(16, m), and max(device_tile, mb) % min(device_tile, mb) == 0.
 const std::vector<std::tuple<SizeType, SizeType>> redistribution_sizes = {
     // {m, mb}
-    {0, 2},     // m = 0 (no-op)
-    {32, 8},    // device_tile=16, host_mb=8, 16 % 8 == 0
-    {32, 4},    // device_tile=16, host_mb=4, 16 % 4 == 0
-    {34, 8},    // device_tile=16, host_mb=8, partial tiles
-    {32, 32},   // device_tile=16, host_mb=32, 32 % 16 == 0 (mb > device_tile)
+    {0, 2},    // m = 0 (no-op)
+    {32, 8},   // device_tile=16, host_mb=8, 16 % 8 == 0
+    {32, 4},   // device_tile=16, host_mb=4, 16 % 4 == 0
+    {34, 8},   // device_tile=16, host_mb=8, partial tiles
+    {32, 32},  // device_tile=16, host_mb=32, 32 % 16 == 0 (mb > device_tile)
 };
 
 TYPED_TEST(GenEigensolverTestCapi, CorrectnessDistributedDLAFWithRedistribution) {
@@ -465,9 +465,9 @@ TYPED_TEST(GenEigensolverTestCapi, CorrectnessDistributedDLAFWithRedistribution)
     for (auto uplo : blas_uplos) {
       for (auto [m, mb] : redistribution_sizes) {
         testGenEigensolver<T, API::dlaf, do_factorization>(dlaf_context, uplo, m, mb, grid,
-                                                            std::nullopt);
+                                                           std::nullopt);
         testGenEigensolver<T, API::dlaf, already_factorized>(dlaf_context, uplo, m, mb, grid,
-                                                              std::nullopt);
+                                                             std::nullopt);
       }
     }
 
